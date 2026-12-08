@@ -102,6 +102,7 @@ elif [ "$SSH_AUTH_MODE" != "password" ]; then
   cat "$SSH_DIR/client_key.pub" > "$SSH_DIR/authorized_keys"
   GENERATED_KEY="$SSH_DIR/client_key"
 fi
+SFTP_BIN="$(ls /usr/lib/openssh/sftp-server /usr/libexec/openssh/sftp-server /usr/lib/ssh/sftp-server 2>/dev/null | head -1)"
 cat > "$SSH_DIR/sshd_config" <<EOF
 Port $SSH_PORT
 ListenAddress 127.0.0.1
@@ -112,6 +113,7 @@ AuthorizedKeysFile $SSH_DIR/authorized_keys
 $AUTH_LINES
 StrictModes no
 UsePAM no
+${SFTP_BIN:+Subsystem sftp $SFTP_BIN}
 EOF
 if [ -f "$SSH_DIR/sshd.pid" ] && kill -0 "$(cat "$SSH_DIR/sshd.pid")" 2>/dev/null; then
   echo "sshd already running (pid $(cat "$SSH_DIR/sshd.pid"))"
