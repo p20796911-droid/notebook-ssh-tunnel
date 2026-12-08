@@ -1,0 +1,5 @@
+config.env
+frpc
+frp_*.tar.gz
+*.key
+client_key*
