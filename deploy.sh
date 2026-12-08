@@ -120,8 +120,13 @@ if [ -f "$SSH_DIR/sshd.pid" ] && kill -0 "$(cat "$SSH_DIR/sshd.pid")" 2>/dev/nul
 else
   "$SSHD_BIN" -f "$SSH_DIR/sshd_config" -E "$SSH_DIR/sshd.log"; sleep 1
 fi
-ss -tln 2>/dev/null | grep -q ":$SSH_PORT " \
-  || { echo "ERROR: sshd not listening; see $SSH_DIR/sshd.log" >&2; exit 1; }
+if command -v ss >/dev/null 2>&1; then
+  ss -tln 2>/dev/null | grep -q ":$SSH_PORT " \
+    || { echo "ERROR: sshd not listening; see $SSH_DIR/sshd.log" >&2; exit 1; }
+else
+  (exec 3<>"/dev/tcp/127.0.0.1/$SSH_PORT" && head -c 20 <&3) 2>/dev/null | grep -q SSH \
+    || { echo "ERROR: sshd not answering; see $SSH_DIR/sshd.log" >&2; exit 1; }
+fi
 
 echo "== [4/4] frpc =="
 pkill -f "frpc -c $WORK_DIR/frpc.toml" 2>/dev/null; sleep 1
